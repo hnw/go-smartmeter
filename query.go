@@ -8,6 +8,8 @@ import (
 	"time"
 )
 
+const defaultQueryTimeout = 10 * time.Second
+
 type query struct {
 	s             *Device
 	command       string
@@ -23,12 +25,17 @@ type query struct {
 var ErrRetryable = errors.New("retrying")
 
 // newSKQuery creates a new query for an SK command.
-func newSKQuery(s *Device, command string, opts ...Option) (*query, error) {
+func newSKQuery(
+	s *Device,
+	command string,
+	defaultTimeout time.Duration,
+	opts ...Option,
+) (*query, error) {
 	q := &query{
 		s:             s,
 		command:       command,
 		retryInterval: 1 * time.Second,
-		timeout:       10 * time.Second,
+		timeout:       defaultTimeout,
 		reader: func(line string) (bool, error) {
 			// デフォルreader。「OK」まで読む。SKコマンドの大半はこれで対応できる。
 			if line == "OK" {

@@ -1,9 +1,10 @@
 module github.com/hnw/go-smartmeter
 
-go 1.14
+go 1.23
+
+require go.bug.st/serial v1.6.4
 
 require (
-	github.com/tarm/serial v0.0.0-20180830185346-98f6abe2eb07
-	gobot.io/x/gobot v1.14.0 // indirect
-	golang.org/x/sys v0.0.0-20200515095857-1151b9dac4a9 // indirect
+	github.com/creack/goselect v0.1.2 // indirect
+	golang.org/x/sys v0.30.0 // indirect
 )

@@ -10,8 +10,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
-	"github.com/tarm/serial"
+	"go.bug.st/serial"
 )
 
 var (
@@ -53,13 +54,13 @@ type Device struct {
 
 // Open opens the serial port and returns a Device configured with opts.
 func Open(path string, opts ...Option) (d *Device, err error) {
-	c := &serial.Config{
-		Name:     path,
-		Baud:     115200,
-		Size:     8,
-		StopBits: 1,
+	mode := &serial.Mode{
+		BaudRate: 115200,
+		DataBits: 8,
+		Parity:   serial.NoParity,
+		StopBits: serial.OneStopBit,
 	}
-	sr, err := serial.OpenPort(c)
+	sr, err := serial.Open(path, mode)
 	if err != nil {
 		return
 	}
@@ -244,8 +245,12 @@ func (d *Device) Scan(opts ...Option) (err error) {
 		}
 		return false, nil
 	}
+	defaultTimeout := defaultQueryTimeout
+	if d.Channel == "" {
+		defaultTimeout = 120 * time.Second
+	}
 	skscanOpts := append([]Option{Reader(callback)}, opts...)
-	res, err := d.QuerySKCommand(cmd, skscanOpts...)
+	res, err := d.querySKCommand(cmd, defaultTimeout, skscanOpts...)
 	if err != nil {
 		return
 	}
@@ -313,8 +318,16 @@ func (d *Device) Authenticate(opts ...Option) (err error) {
 }
 
 // QuerySKCommand sends an SK command and returns the response text.
-func (d *Device) QuerySKCommand(cmd string, opts ...Option) (res string, err error) {
-	query, err := newSKQuery(d, cmd, append(d.options, opts...)...)
+func (d *Device) QuerySKCommand(cmd string, opts ...Option) (string, error) {
+	return d.querySKCommand(cmd, defaultQueryTimeout, opts...)
+}
+
+func (d *Device) querySKCommand(
+	cmd string,
+	defaultTimeout time.Duration,
+	opts ...Option,
+) (res string, err error) {
+	query, err := newSKQuery(d, cmd, defaultTimeout, append(d.options, opts...)...)
 	if err != nil {
 		d.warnf("Error for SK command %q: %+v", cmd, err)
 		return
