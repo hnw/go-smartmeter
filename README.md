@@ -25,10 +25,10 @@ import (
 
 func main() {
 	dev, err := smartmeter.Open("/dev/ttyACM0",
-		smartmeter.DualStackSK(), // Bルート専用モジュールを使う場合はコメントアウト
+		smartmeter.DualStackSK(true), // Bルート専用モジュールを使う場合はコメントアウト
 		smartmeter.ID("00000000000000000000000000000000"), // Bルート認証ID
-		smartmeter.Password("AB0123456789"),               // パスワード
-		smartmeter.Channel("33"))                          // チャンネル。各環境でScan()で取得した値に書き換える。
+		smartmeter.Password("AB0123456789")) // パスワード
+	// Channelは省略可。省略時は全チャンネルをスキャンする（時間がかかる）。既知なら smartmeter.Channel("33") のように指定すると速い。
 
 	if err != nil {
 		fmt.Printf("%+v", err)
@@ -44,7 +44,7 @@ func main() {
 	request := smartmeter.NewFrame(smartmeter.LvSmartElectricEnergyMeter, smartmeter.Get, []*smartmeter.Property{
 		smartmeter.NewProperty(smartmeter.LvSmartElectricEnergyMeterInstantaneousElectricPower, nil),
 	})
-	response, err = dev.QueryEchonetLite(request, smartmeter.Retry(3))
+	response, err := dev.QueryEchonetLite(request, smartmeter.Retry(3))
 	if err != nil {
 		fmt.Printf("%+v\n", err)
 		return

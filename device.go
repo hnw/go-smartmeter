@@ -10,8 +10,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
-	"github.com/tarm/serial"
+	"go.bug.st/serial"
 )
 
 var (
@@ -53,13 +54,13 @@ type Device struct {
 
 // Open opens the serial port and returns a Device configured with opts.
 func Open(path string, opts ...Option) (d *Device, err error) {
-	c := &serial.Config{
-		Name:     path,
-		Baud:     115200,
-		Size:     8,
-		StopBits: 1,
+	mode := &serial.Mode{
+		BaudRate: 115200,
+		DataBits: 8,
+		Parity:   serial.NoParity,
+		StopBits: serial.OneStopBit,
 	}
-	sr, err := serial.OpenPort(c)
+	sr, err := serial.Open(path, mode)
 	if err != nil {
 		return
 	}
@@ -244,7 +245,14 @@ func (d *Device) Scan(opts ...Option) (err error) {
 		}
 		return false, nil
 	}
-	skscanOpts := append([]Option{Reader(callback)}, opts...)
+	// 全チャンネルスキャンはデフォルトの10秒では終わらないため、
+	// Channel未指定時は長めのタイムアウトをデフォルトにする。
+	// 利用者がTimeoutを指定した場合はそちらが優先される。
+	skscanOpts := []Option{Reader(callback)}
+	if d.Channel == "" {
+		skscanOpts = append(skscanOpts, Timeout(120*time.Second))
+	}
+	skscanOpts = append(skscanOpts, opts...)
 	res, err := d.QuerySKCommand(cmd, skscanOpts...)
 	if err != nil {
 		return
