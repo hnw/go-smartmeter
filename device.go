@@ -197,8 +197,11 @@ func (d *Device) GetNeibourIP(opts ...Option) (ipAddr string, err error) {
 }
 
 func (d *Device) getIPAddrFromMacAddr(opts ...Option) (ipAddr string, err error) {
-	callback := func(_ string) (bool, error) {
-		// SKLL64コマンドだけはOKを返さず、直後の1行がレスポンス
+	callback := func(line string) (bool, error) {
+		// SKLL64はOKを返さないため、エコーバックを除く最初の行を読む。
+		if strings.HasPrefix(line, "SKLL64") {
+			return false, nil
+		}
 		return true, nil
 	}
 	skll64Opts := append([]Option{Reader(callback)}, opts...)

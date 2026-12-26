@@ -45,3 +45,35 @@ func TestScanTimeout(t *testing.T) {
 		})
 	}
 }
+
+func TestGetIPAddrFromMacAddr(t *testing.T) {
+	const mac = "0011223344556677"
+	const want = "FE80:0000:0000:0000:0211:2233:4455:6677"
+	for _, tc := range []struct {
+		name  string
+		lines []string
+	}{
+		{"without echo", []string{want}},
+		{"with echo", []string{"SKLL64 " + mac, want}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := &Device{
+				macAddr:   mac,
+				writer:    bufio.NewWriter(io.Discard),
+				inputChan: make(chan string, len(tc.lines)),
+			}
+			for _, line := range tc.lines {
+				d.inputChan <- line
+			}
+			close(d.inputChan)
+
+			got, err := d.getIPAddrFromMacAddr()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != want {
+				t.Errorf("address = %q, want %q", got, want)
+			}
+		})
+	}
+}
