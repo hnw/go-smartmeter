@@ -245,15 +245,12 @@ func (d *Device) Scan(opts ...Option) (err error) {
 		}
 		return false, nil
 	}
-	// 全チャンネルスキャンはデフォルトの10秒では終わらないため、
-	// Channel未指定時は長めのタイムアウトをデフォルトにする。
-	// 利用者がTimeoutを指定した場合はそちらが優先される。
-	skscanOpts := []Option{Reader(callback)}
+	defaultTimeout := defaultQueryTimeout
 	if d.Channel == "" {
-		skscanOpts = append(skscanOpts, Timeout(120*time.Second))
+		defaultTimeout = 120 * time.Second
 	}
-	skscanOpts = append(skscanOpts, opts...)
-	res, err := d.QuerySKCommand(cmd, skscanOpts...)
+	skscanOpts := append([]Option{Reader(callback)}, opts...)
+	res, err := d.querySKCommand(cmd, defaultTimeout, skscanOpts...)
 	if err != nil {
 		return
 	}
@@ -321,8 +318,16 @@ func (d *Device) Authenticate(opts ...Option) (err error) {
 }
 
 // QuerySKCommand sends an SK command and returns the response text.
-func (d *Device) QuerySKCommand(cmd string, opts ...Option) (res string, err error) {
-	query, err := newSKQuery(d, cmd, append(d.options, opts...)...)
+func (d *Device) QuerySKCommand(cmd string, opts ...Option) (string, error) {
+	return d.querySKCommand(cmd, defaultQueryTimeout, opts...)
+}
+
+func (d *Device) querySKCommand(
+	cmd string,
+	defaultTimeout time.Duration,
+	opts ...Option,
+) (res string, err error) {
+	query, err := newSKQuery(d, cmd, defaultTimeout, append(d.options, opts...)...)
 	if err != nil {
 		d.warnf("Error for SK command %q: %+v", cmd, err)
 		return
